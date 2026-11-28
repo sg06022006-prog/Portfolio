@@ -1,6 +1,6 @@
 ---
 import { translator } from '../i18n/ui';
-import { asset, type Locale } from '../i18n/paths';
+import type { Locale } from '../i18n/paths';
 import { assetSize, versionedAsset } from '../lib/assets';
 interface Props { model: string; topology?: string; lighting?: 'studio' | 'night' | 'soft' | 'scene'; exposure?: number; viewDirection?: [number, number, number]; title: string; poster: string; locale?: Locale; }
 const { model, topology, lighting = 'studio', exposure = 1, viewDirection = [1, 0.7, 1], title, poster, locale = 'en' } = Astro.props;
@@ -15,7 +15,7 @@ const labels = {
   data-lighting={lighting} data-exposure={exposure} data-view-direction={JSON.stringify(viewDirection)} data-labels={JSON.stringify(labels)} aria-label={title + ' / ' + t('inspector')}>
   <h2>{t('inspector')}</h2><p>{t(lighting === 'scene' ? 'interiorControls' : 'controls')}</p>
   <div class="viewport">
-    <img class="poster" src={asset(poster)} alt={title} loading="lazy" />
+    <img class="poster" src={versionedAsset(poster)} alt={title} loading="lazy" />
     <button class="load-button" type="button">{t('load')}</button>
     <div class="download-progress" hidden>
       <progress max="100" aria-label={t('downloading')}></progress>

@@ -1,7 +1,8 @@
 ---
 import type { Project } from '../data/projects';
 import { translator } from '../i18n/ui';
-import { asset, pagePath, type Locale } from '../i18n/paths';
+import { pagePath, type Locale } from '../i18n/paths';
+import { versionedAsset } from '../lib/assets';
 
 interface Props {
   projects: Project[];
@@ -46,8 +47,8 @@ const t = translator(locale);
           >
             <div class="image-container">
               <img
-                src={asset(project.thumbnail)}
-                srcset={`${asset(project.thumbnail)} 800w, ${asset(project.preview)} 1600w`}
+                src={versionedAsset(project.thumbnail)}
+                srcset={`${versionedAsset(project.thumbnail)} 800w, ${versionedAsset(project.preview)} 1600w`}
                 sizes="(max-width: 700px) 100vw, 50vw"
                 alt={project.alt}
                 loading="lazy"

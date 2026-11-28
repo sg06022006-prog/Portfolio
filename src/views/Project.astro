@@ -4,7 +4,8 @@ import Layout from '../layouts/Layout.astro';
 import ModelViewer from '../components/ModelViewer.astro';
 import type { Project } from '../data/projects';
 import { translator } from '../i18n/ui';
-import { asset, pagePath, type Locale } from '../i18n/paths';
+import { pagePath, type Locale } from '../i18n/paths';
+import { versionedAsset } from '../lib/assets';
 
 interface Props {
   project: Project;
@@ -47,7 +48,7 @@ const t = translator(locale);
 
       <figure class="render">
         <img
-          src={asset(project.preview)}
+          src={versionedAsset(project.preview)}
           alt={project.alt}
           fetchpriority="high"
         />
@@ -56,7 +57,7 @@ const t = translator(locale);
           <span>{project.title.toUpperCase()} / {t('mainRender')}</span>
 
           <a
-            href={asset(project.image)}
+            href={versionedAsset(project.image)}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -67,7 +68,7 @@ const t = translator(locale);
 
       {project.gallery.map((image) => (
         <figure class="render additional-render">
-          <img src={asset(image.src)} alt={image.alt} loading="lazy" decoding="async" />
+          <img src={versionedAsset(image.src)} alt={image.alt} loading="lazy" decoding="async" />
           {image.caption && <figcaption>{image.caption}</figcaption>}
         </figure>
       ))}

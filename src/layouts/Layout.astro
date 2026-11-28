@@ -2,7 +2,8 @@
 ---
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { asset, locales, pagePath, pageFromUrl, type Locale } from '../i18n/paths';
+import { locales, pagePath, pageFromUrl, type Locale } from '../i18n/paths';
+import { versionedAsset } from '../lib/assets';
 import { translator } from '../i18n/ui';
 
 interface Props {
@@ -23,6 +24,7 @@ const {
 const t = translator(locale);
 const currentPage = pageFromUrl(Astro.url);
 const canonical = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site) : undefined;
+const socialImage = versionedAsset(image);
 ---
 
 <!doctype html>
@@ -49,7 +51,7 @@ const canonical = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.sit
     <meta property="og:description" content={description} />
     <meta property="og:locale" content={{en: 'en_US', ru: 'ru_RU', fi: 'fi_FI'}[locale]} />
     {canonical && <meta property="og:url" content={canonical} />}
-    <meta property="og:image" content={Astro.site ? new URL(asset(image), Astro.site) : asset(image)} />
+    <meta property="og:image" content={Astro.site ? new URL(socialImage, Astro.site) : socialImage} />
     <meta name="twitter:card" content="summary_large_image" />
 
     <link

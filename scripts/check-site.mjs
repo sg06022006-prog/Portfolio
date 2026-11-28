@@ -2,11 +2,20 @@
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 
 const root = resolve('dist');
 const repository = (process.env.GITHUB_REPOSITORY ?? '').split('/')[1];
 const pagesBase = process.env.GITHUB_PAGES === 'true' && repository && !repository.endsWith('.github.io') ? `/${repository}/` : '/';
 const base = process.env.BASE_PATH || pagesBase;
+function versionedImage(filename) {
+  const path = `images/projects/${filename}`;
+  const version = createHash('sha256').update(readFileSync(join(root, path))).digest('hex').slice(0, 10);
+  return `${base}${path}?v=${version}`;
+}
+const workshopThumbnail = versionedImage('full-scene-800.webp');
+const workshopPreview = versionedImage('full-scene-1600.webp');
+const workshopRender = versionedImage('full-scene.png');
 function files(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((file) => file.isDirectory() ? files(join(folder, file.name)) : [join(folder, file.name)]);
 }
@@ -34,6 +43,7 @@ for (const language of ['', 'ru/', 'fi/']) {
     const fullScene = html.indexOf(`${base}${language}projects/full-scene/`);
     const forest = html.indexOf(`${base}${language}projects/forest/`);
     assert.ok(cafe >= 0 && fullScene > cafe && forest > fullScene, `Gunsmith’s room must be second: ${language}${page}`);
+    assert.ok(html.includes(`srcset="${workshopThumbnail} 800w, ${workshopPreview} 1600w"`), `Stale workshop card preview: ${language}${page}`);
   }
   for (const slug of ['cafe', 'island']) {
     const html = readFileSync(join(root, language, 'projects', slug, 'index.html'), 'utf8');
@@ -46,6 +56,7 @@ for (const language of ['', 'ru/', 'fi/']) {
     if (slug === 'full-scene') {
       assert.ok(html.includes('Gunsmith’s room') && !html.includes('FullScene'), `Wrong project title: ${language}`);
       assert.ok(html.includes('data-lighting="scene"'), `Missing interior viewer: ${language}`);
+      assert.ok(html.includes(`src="${workshopPreview}"`) && html.includes(`href="${workshopRender}"`), `Stale workshop render: ${language}`);
     }
   }
 }
