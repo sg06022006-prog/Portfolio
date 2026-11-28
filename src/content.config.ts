@@ -20,7 +20,7 @@ const projects = defineCollection({
     description: text.optional(),
     model: text.optional(),
     topology: text.optional(),
-    lighting: z.enum(['studio', 'night', 'soft']).default('studio'),
+    lighting: z.enum(['studio', 'night', 'soft', 'scene']).default('studio'),
     exposure: z.number().positive().max(2).default(1),
     viewDirection: z.tuple([z.number(), z.number(), z.number()]).default([1, 0.7, 1]),
     overview: z.array(text).default([]),

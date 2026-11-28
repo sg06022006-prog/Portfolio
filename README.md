@@ -107,9 +107,9 @@ check проверяет TypeScript и Astro. build создаёт dist. test:si
 
 ## Личный проект Gunsmith’s room
 
-Gunsmith’s room стоит вторым после Cafe. Поле status: in-progress показывает пометку «В работе».
-Скрипт scripts/prepare-full-scene.py с аргументами -- --prepare создаёт GLB, исходные рёбра и обзорный рендер из FullScene — копия.blend. Камера и свет добавляются только в памяти, оригинал не перезаписывается.
-Затем выполни compress-glb-textures.py для GLB и prepare-images.py для превью.
+Gunsmith’s room стоит вторым после Cafe. Для режима lighting: scene просмотрщик берёт начальный ракурс и свет из экспорта. Камера поворачивается на месте, а масштаб меняет угол обзора.
+Передай scripts/prepare-full-scene.py путь к FullScene_compelete.blend после --. Скрипт создаёт GLB и исходные рёбра в model-preparation, сохраняя камеру и параметры света. Затем сожми текстуры GLB через compress-glb-textures.py и перенеси результаты в public/models.
+Главный рендер берётся из Complete.png. После замены рендера в public/images/projects/full-scene.png обнови превью через prepare-images.py.
 
 lighting: soft включает приглушённый студийный свет. viewDirection задаёт начальное направление камеры.
 

@@ -58,6 +58,7 @@ const words = {
   contactBody: ['Have a question or a project idea? You can reach me by email or Telegram.', 'Есть вопрос или идея проекта? Напиши мне на почту или в Telegram.', 'Onko sinulla kysyttävää tai projekti-idea? Tavoitat minut sähköpostitse tai Telegramissa.'],
   inspector: ['3D Inspector', 'Просмотр 3D', '3D-katselu'],
   controls: ['Rotate: drag. Zoom: scroll or pinch. Pan: right-drag or use two fingers.', 'Вращение: перетаскивание. Масштаб: колесо или щипок. Сдвиг: правая кнопка мыши или два пальца.', 'Kierrä vetämällä. Zoomaa hiiren rullalla tai nipistämällä. Siirrä oikealla hiiren painikkeella tai kahdella sormella.'],
+  interiorControls: ['Drag to look around the room. Zoom with the scroll wheel, a pinch, or the + and − buttons.', 'Перетаскивай, чтобы осмотреться внутри комнаты. Масштаб меняется колесом, двумя пальцами или кнопками + и −.', 'Katsele huoneessa vetämällä. Zoomaa hiiren rullalla, nipistämällä tai painikkeilla + ja −.'],
   load: ['Load 3D scene', 'Загрузить 3D-сцену', 'Lataa 3D-kohtaus'],
   loading: ['Loading 3D scene…', 'Загрузка 3D-сцены…', 'Ladataan 3D-kohtausta…'],
   downloading: ['Downloading model', 'Скачивание модели', 'Ladataan mallia'],

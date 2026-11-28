@@ -1,87 +1,63 @@
-"""Prepare a web copy without saving over the author's Blender file."""
+"""Export the finished workshop and its original edges for the website."""
 import bpy
 import json
+import math
 import sys
-from mathutils import Vector
+from mathutils import Quaternion
 from pathlib import Path
 
-source = Path(r'D:\Reabilitation\Blender\Project #1\First object\WorckBench_Scene\FullScene — копия.blend')
-Path('model-preparation').mkdir(exist_ok=True)
+source = Path(sys.argv[sys.argv.index('--') + 1])
+output = Path('model-preparation')
+output.mkdir(exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(source), load_ui=False, use_scripts=False)
-report = {
-    'camera': bpy.context.scene.camera.name if bpy.context.scene.camera else None,
-    'engine': bpy.context.scene.render.engine,
-    'objects': [{'name': obj.name, 'type': obj.type, 'visible': obj.visible_get(), 'render': not obj.hide_render,
-                 'dimensions': list(obj.dimensions), 'polygons': len(obj.data.polygons) if obj.type == 'MESH' else 0}
-                for obj in bpy.context.scene.objects],
-    'images': [{'name': image.name, 'path': bpy.path.abspath(image.filepath), 'packed': bool(image.packed_file),
-                'exists': Path(bpy.path.abspath(image.filepath)).is_file()} for image in bpy.data.images if image.source == 'FILE'],
-}
-Path('model-preparation/full-scene-report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
-missing = [image for image in report['images'] if not image['exists'] and not image['packed']]
-print('Objects:', len(report['objects']), 'Missing images:', len(missing), flush=True)
-if '--prepare' not in sys.argv:
-    raise SystemExit()
-if missing:
-    raise RuntimeError('Restore missing textures before exporting')
-
 scene = bpy.context.scene
-cutters = {modifier.object for obj in scene.objects for modifier in obj.modifiers
-           if modifier.type == 'BOOLEAN' and modifier.object}
+if not scene.camera or scene.camera.data.type != 'PERSP':
+    raise RuntimeError('The workshop needs an interior perspective camera')
+
+# Keep renderable objects. Collision proxies belong only to the Blender project.
 for obj in scene.objects:
-    if obj in cutters and obj.display_type in {'BOUNDS', 'WIRE'}:
+    if obj.hide_render or obj.name.startswith('COL_'):
         obj.hide_set(True)
 
-# Both mesh and original edges use the same visible objects.
+# glTF stores point and spot lights. Area lights need their own export metadata.
+to_gltf = Quaternion((1, 0, 0), -math.pi / 2)
+area_lights = []
+for obj in scene.objects:
+    if obj.type != 'LIGHT' or obj.data.type != 'AREA' or not obj.visible_get():
+        continue
+    lamp = obj.data
+    position, rotation, scale = obj.matrix_world.decompose()
+    rotation = to_gltf @ rotation
+    width = abs(lamp.size * scale.x)
+    height = abs((lamp.size_y if lamp.shape in {'RECTANGLE', 'ELLIPSE'} else lamp.size) * scale.y)
+    power = lamp.energy * 2 ** lamp.exposure
+    if not lamp.normalize:
+        power *= lamp.area(matrix_world=obj.matrix_world)
+    if lamp.shape in {'DISK', 'ELLIPSE'}:
+        # Match the luminous area when representing it as a rectangle.
+        width *= math.sqrt(math.pi / 4)
+        height *= math.sqrt(math.pi / 4)
+    area_lights.append({
+        'name': obj.name, 'position': list(to_gltf @ position),
+        'rotation': [rotation.x, rotation.y, rotation.z, rotation.w],
+        'color': list(lamp.color), 'power': power, 'width': width, 'height': height,
+    })
+metadata = bpy.data.objects.new('Workshop web lights', None)
+scene.collection.objects.link(metadata)
+metadata['areaLights'] = json.dumps(area_lights)
+
 points = []
-bounds = []
 for obj in scene.objects:
     if obj.type != 'MESH' or not obj.visible_get():
         continue
-    bounds.extend(obj.matrix_world @ Vector(corner) for corner in obj.bound_box)
     for edge in obj.data.edges:
         for index in edge.vertices:
-            vertex = obj.matrix_world @ obj.data.vertices[index].co
-            points.extend([round(vertex.x, 6), round(vertex.z, 6), round(-vertex.y, 6)])
-Path('public/models/full-scene.edges.json').write_text(json.dumps(points, separators=(',', ':')), encoding='utf-8')
-if '--render-only' not in sys.argv:
-    bpy.ops.export_scene.gltf(filepath=str(Path('public/models/full-scene.glb').resolve()), export_format='GLB',
-                              use_visible=True, export_apply=True, export_animations=False,
-                              export_cameras=False, export_lights=False)
-
-# A review render for the unfinished project. The source has no camera.
-minimum = Vector(tuple(min(point[axis] for point in bounds) for axis in range(3)))
-maximum = Vector(tuple(max(point[axis] for point in bounds) for axis in range(3)))
-center = (minimum + maximum) / 2
-size = (maximum - minimum).length
-camera_data = bpy.data.cameras.new('Web preview camera')
-camera = bpy.data.objects.new('Web preview camera', camera_data)
-scene.collection.objects.link(camera)
-camera.location = center + Vector((-1, 1, 0.85)).normalized() * size * 1.5
-camera.rotation_euler = (center - camera.location).to_track_quat('-Z', 'Y').to_euler()
-camera_data.type = 'ORTHO'
-camera_data.ortho_scale = size * 1.15
-local_points = [camera.matrix_basis.inverted() @ point for point in bounds]
-left, right = min(p.x for p in local_points), max(p.x for p in local_points)
-bottom, top = min(p.y for p in local_points), max(p.y for p in local_points)
-camera.location += camera.rotation_euler.to_matrix() @ Vector(((left + right) / 2, (bottom + top) / 2, 0))
-camera_data.ortho_scale = max(right - left, (top - bottom) * 1.6) * 1.12
-scene.camera = camera
-for name, offset, power in [('Preview key', (0, 1, 1.5), 2200), ('Preview fill', (-1, 0, 1), 1400)]:
-    light_data = bpy.data.lights.new(name, 'AREA')
-    light_data.energy = power
-    light_data.shape = 'DISK'
-    light_data.size = size * 0.6
-    light = bpy.data.objects.new(name, light_data)
-    scene.collection.objects.link(light)
-    light.location = center + Vector(offset) * size * 0.6
-    light.rotation_euler = (center - light.location).to_track_quat('-Z', 'Y').to_euler()
-scene.render.engine = 'CYCLES'
-scene.cycles.samples = 32
-scene.cycles.use_denoising = True
-scene.render.resolution_x = 1600
-scene.render.resolution_y = 1000
-scene.render.resolution_percentage = 100
-scene.render.image_settings.file_format = 'PNG'
-scene.render.filepath = str(Path('public/images/projects/full-scene.png').resolve())
-bpy.ops.render.render(write_still=True)
+            v = obj.matrix_world @ obj.data.vertices[index].co
+            points.extend([round(v.x, 6), round(v.z, 6), round(-v.y, 6)])
+(output / 'full-scene.edges.json').write_text(json.dumps(points, separators=(',', ':')), encoding='utf-8')
+bpy.ops.export_scene.gltf(
+    filepath=str((output / 'full-scene.glb').resolve()),
+    export_format='GLB', use_visible=True, export_apply=True,
+    export_animations=False, export_cameras=True, export_lights=True,
+    export_extras=True, export_import_convert_lighting_mode='COMPAT',
+)

@@ -1,20 +1,19 @@
 ---
 number: '02'
 title: Gunsmith’s room
-status: in-progress
+status: finished
 category: 3D ART / ENVIRONMENT
 image: /images/projects/full-scene.png
 preview: /images/projects/full-scene-1600.webp
 thumbnail: /images/projects/full-scene-800.webp
 model: /models/full-scene.glb
 topology: /models/full-scene.edges.json
-lighting: soft
-viewDirection: [-1, 0.7, -1]
-alt: Current state of the Gunsmith’s room personal project
-description: An independent personal project created in Blender with PBR textures. Work in progress.
+lighting: scene
+alt: Interior render of Gunsmith’s room
+description: A finished workshop interior I created independently in Blender using PBR textures.
 overview:
-  - Gunsmith’s room is a personal project I am creating independently in Blender. I use PBR textures for its materials.
-  - The project is not finished yet. This page shows its current state as I continue working on the scene.
+  - I built this workshop interior independently in Blender and used PBR textures for its materials.
+  - The 3D view starts inside the room so you can look around from the same viewpoint as the render.
 tools:
   - Blender
 technical:

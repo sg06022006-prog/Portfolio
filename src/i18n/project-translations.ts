@@ -1,10 +1,10 @@
 export const projectTranslations = {
   ru: {
     'full-scene': {
-      description: 'Личный проект, который я самостоятельно создаю в Blender с PBR-текстурами. Пока находится в работе.',
+      description: 'Готовый интерьер мастерской, который я самостоятельно создал в Blender с PBR-текстурами.',
       overview: [
-        'Gunsmith’s room я создаю самостоятельно в Blender как личный проект. Для материалов использую PBR-текстуры.',
-        'Сцена ещё не закончена. Здесь показано её текущее состояние, а работа над проектом продолжается.',
+        'Я самостоятельно собрал интерьер мастерской в Blender и использовал PBR-текстуры для материалов.',
+        'Просмотр 3D начинается внутри комнаты. Осмотреться можно с той же точки, с которой сделан рендер.',
       ],
     },
     cafe: {
@@ -43,10 +43,10 @@ export const projectTranslations = {
   },
   fi: {
     'full-scene': {
-      description: 'Itsenäinen henkilökohtainen Blender-projekti, jossa käytän PBR-tekstuureja. Työ on vielä kesken.',
+      description: 'Valmis työpajan sisätila, jonka loin itsenäisesti Blenderissä PBR-tekstuureja käyttäen.',
       overview: [
-        'Gunsmith’s room on henkilökohtainen projekti, jota teen itsenäisesti Blenderissä. Käytän materiaaleissa PBR-tekstuureja.',
-        'Kohtaus ei ole vielä valmis. Tällä sivulla näkyy sen nykyinen tila, ja jatkan projektin työstämistä.',
+        'Rakensin työpajan sisätilan itsenäisesti Blenderissä ja käytin materiaaleissa PBR-tekstuureja.',
+        '3D-näkymä avautuu huoneen sisällä samasta kohdasta, josta renderöinti on tehty.',
       ],
     },
     cafe: {

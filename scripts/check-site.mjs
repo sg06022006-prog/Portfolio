@@ -43,7 +43,10 @@ for (const language of ['', 'ru/', 'fi/']) {
     const html = readFileSync(join(root, language, 'projects', slug, 'index.html'), 'utf8');
     const bytes = statSync(join(root, 'models', slug + '.glb')).size;
     assert.ok(html.includes(`data-model-bytes="${bytes}"`) && html.includes('<progress'), `Missing download progress: ${language}${slug}`);
-    if (slug === 'full-scene') assert.ok(html.includes('Gunsmith’s room') && !html.includes('FullScene'), `Wrong project title: ${language}`);
+    if (slug === 'full-scene') {
+      assert.ok(html.includes('Gunsmith’s room') && !html.includes('FullScene'), `Wrong project title: ${language}`);
+      assert.ok(html.includes('data-lighting="scene"'), `Missing interior viewer: ${language}`);
+    }
   }
 }
 const model = readFileSync(join(root, 'models/night-room.glb'));
@@ -56,4 +59,10 @@ const island = readFileSync(join(root, 'models/island.glb'));
 const islandDocument = JSON.parse(island.subarray(20, 20 + island.readUInt32LE(12)).toString());
 const roof = islandDocument.materials.find((material) => material.name === 'Material.009');
 assert.ok(roof?.pbrMetallicRoughness.baseColorTexture, 'Island roof must retain its baked procedural color');
+const workshop = readFileSync(join(root, 'models/full-scene.glb'));
+const workshopDocument = JSON.parse(workshop.subarray(20, 20 + workshop.readUInt32LE(12)).toString());
+const areaLights = workshopDocument.nodes.find((node) => node.extras?.areaLights)?.extras.areaLights;
+assert.ok(workshopDocument.nodes.some((node) => workshopDocument.cameras?.[node.camera]?.type === 'perspective'), 'Workshop needs its interior camera');
+assert.ok(workshopDocument.extensions?.KHR_lights_punctual?.lights.length && areaLights && JSON.parse(areaLights).length, 'Workshop export needs its scene lights');
+assert.ok(!workshopDocument.nodes.some((node) => node.name?.startsWith('COL_')), 'Workshop must omit collision proxies');
 console.log(`Checked ${htmlFiles.length} pages, internal links, assets and Night Room export. Base: ${base}`);

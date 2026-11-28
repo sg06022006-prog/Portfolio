@@ -1,4 +1,5 @@
-import type { Mesh, Material } from 'three';
+import type { Mesh, Material, WebGLRenderTarget } from 'three';
+import { interiorView } from './interior-view';
 
 // Three.js loads only after the viewer's button is clicked.
 export function setupModelViewers() {
@@ -43,39 +44,42 @@ function setupViewer(viewer: HTMLElement) {
     try {
       const THREE = await import('three');
       const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-      const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+      const insideRoom = viewer.dataset.lighting === 'scene';
+      const { OrbitControls } = insideRoom ? {} : await import('three/addons/controls/OrbitControls.js');
       if (currentRequest !== request) return;
       const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMapping = insideRoom ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = Number(viewer.dataset.exposure);
       const scene = new THREE.Scene();
       scene.background = new THREE.Color('#151c17');
       const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 1000);
-      const controls = new OrbitControls(camera, renderer.domElement);
+      const controls = OrbitControls ? new OrbitControls(camera, renderer.domElement) : undefined;
       const render = () => renderer.render(scene, camera);
-      controls.addEventListener('change', render);
+      controls?.addEventListener('change', render);
       const soft = viewer.dataset.lighting === 'soft';
-      const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
-      const generator = new THREE.PMREMGenerator(renderer);
-      const room = new RoomEnvironment();
-      const environment = generator.fromScene(room);
-      scene.environment = environment.texture;
-      scene.environmentIntensity = soft ? 0.55 : 1;
-      room.dispose(); generator.dispose();
       const night = viewer.dataset.lighting === 'night';
-      const fill = new THREE.HemisphereLight(night ? '#a8bbec' : '#ffffff', '#455343', night ? 0.45 : soft ? 0.8 : 1.5);
-      scene.add(fill);
-      const key = new THREE.DirectionalLight(night ? '#a8c7ff' : '#ffffff', night ? 0.4 : soft ? 1 : 2);
-      key.position.set(5, 8, 4);
-      scene.add(key);
-      if (night) {
-        scene.environmentIntensity = 0.2;
-        const windowLight = new THREE.PointLight('#a8c7ff', 12, 25, 2);
-        windowLight.position.set(0.9, 3.6, -3.5); scene.add(windowLight);
-        const deskLight = new THREE.PointLight('#ffe0bb', 6, 12, 2);
-        deskLight.position.set(-1.9, 2.6, -2.7); scene.add(deskLight);
+      let environment: WebGLRenderTarget | undefined;
+      if (!insideRoom) {
+        const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+        const generator = new THREE.PMREMGenerator(renderer);
+        const room = new RoomEnvironment();
+        environment = generator.fromScene(room);
+        scene.environment = environment.texture;
+        scene.environmentIntensity = night ? 0.2 : soft ? 0.55 : 1;
+        room.dispose(); generator.dispose();
+        const fill = new THREE.HemisphereLight(night ? '#a8bbec' : '#ffffff', '#455343', night ? 0.45 : soft ? 0.8 : 1.5);
+        const key = new THREE.DirectionalLight(night ? '#a8c7ff' : '#ffffff', night ? 0.4 : soft ? 1 : 2);
+        key.position.set(5, 8, 4);
+        scene.add(fill, key);
+        if (night) {
+          const windowLight = new THREE.PointLight('#a8c7ff', 12, 25, 2);
+          windowLight.position.set(0.9, 3.6, -3.5); scene.add(windowLight);
+          const deskLight = new THREE.PointLight('#ffe0bb', 6, 12, 2);
+          deskLight.position.set(-1.9, 2.6, -2.7); scene.add(deskLight);
+        }
       }
+      let insideControls: ReturnType<typeof interiorView> | undefined;
       const neutral = new THREE.MeshStandardMaterial({ color: '#a8b0a5', roughness: 0.9, side: THREE.DoubleSide });
       const edges = new THREE.Group(); edges.visible = false; scene.add(edges);
       const resize = () => {
@@ -87,7 +91,7 @@ function setupViewer(viewer: HTMLElement) {
       const observer = new ResizeObserver(resize);
       const originalMaterials = new Set<Material>();
       const cleanup = () => {
-        observer.disconnect(); controls.dispose();
+        observer.disconnect(); controls?.dispose(); insideControls?.dispose();
         const materials = new Set<Material>();
         scene.traverse((object) => {
           if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {
@@ -104,7 +108,7 @@ function setupViewer(viewer: HTMLElement) {
           material.dispose();
         });
         textures.forEach((texture) => texture.dispose());
-        environment.dispose(); renderer.dispose();
+        environment?.dispose(); renderer.dispose();
       };
       dispose = cleanup;
 
@@ -130,6 +134,29 @@ function setupViewer(viewer: HTMLElement) {
       const model = gltf.scene;
       scene.add(model);
       if (currentRequest !== request) { cleanup(); return; }
+      if (insideRoom) {
+        const sourceCamera = gltf.cameras.find((item) => item instanceof THREE.PerspectiveCamera);
+        if (!(sourceCamera instanceof THREE.PerspectiveCamera)) throw new Error('Interior camera missing');
+        sourceCamera.getWorldPosition(camera.position);
+        sourceCamera.getWorldQuaternion(camera.quaternion);
+        camera.fov = sourceCamera.fov;
+        camera.near = 0.03;
+        camera.far = sourceCamera.far;
+        insideControls = interiorView(camera, renderer.domElement, render);
+
+        const { RectAreaLightUniformsLib } = await import('three/addons/lights/RectAreaLightUniformsLib.js');
+        if (currentRequest !== request) return;
+        RectAreaLightUniformsLib.init();
+        const areaLights: AreaLight[] = JSON.parse(model.getObjectByName('Workshop_web_lights')?.userData.areaLights ?? '[]');
+        for (const data of areaLights) {
+          const light = new THREE.RectAreaLight(new THREE.Color(...data.color), 1, data.width, data.height);
+          light.name = data.name;
+          light.position.set(...data.position);
+          light.quaternion.set(...data.rotation);
+          light.power = data.power;
+          scene.add(light);
+        }
+      }
       const meshes: { mesh: Mesh; material: Material | Material[] }[] = [];
       model.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;
@@ -169,6 +196,7 @@ function setupViewer(viewer: HTMLElement) {
       const center = bounds.getCenter(new THREE.Vector3());
       const radius = Math.max(bounds.getBoundingSphere(new THREE.Sphere()).radius, 0.01);
       function reset() {
+        if (!controls) { insideControls?.reset(); return; }
         const angle = THREE.MathUtils.degToRad(camera.fov / 2);
         const distance = radius / Math.sin(Math.min(angle, Math.atan(Math.tan(angle) * camera.aspect))) * 1.1;
         camera.near = radius / 100; camera.far = distance * 6;
@@ -178,6 +206,7 @@ function setupViewer(viewer: HTMLElement) {
         camera.updateProjectionMatrix(); controls.update(); render();
       }
       function zoom(direction: number) {
+        if (!controls) { insideControls?.zoom(direction); return; }
         const offset = camera.position.clone().sub(controls.target);
         const distance = THREE.MathUtils.clamp(offset.length() * direction, controls.minDistance, controls.maxDistance);
         camera.position.copy(controls.target).add(offset.setLength(distance)); controls.update(); render();
@@ -195,7 +224,7 @@ function setupViewer(viewer: HTMLElement) {
               if (currentRequest !== request) return;
               const geometry = new THREE.BufferGeometry();
               geometry.setAttribute('position', new THREE.Float32BufferAttribute(coordinates, 3));
-              const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: '#172019', depthTest: false }));
+              const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: insideRoom ? '#879485' : '#172019', depthTest: insideRoom }));
               lines.renderOrder = 1; edges.add(lines); topologyLoaded = true;
             }
             meshes.forEach(({ mesh, material }) => { mesh.material = button.dataset.mode === 'materials' ? material : neutral; });
@@ -217,13 +246,17 @@ function setupViewer(viewer: HTMLElement) {
         if (event.key === 'Home') reset();
         else if (['+', '=', '-'].includes(event.key)) zoom(event.key === '-' ? 1.18 : 0.85);
         else if (event.key.startsWith('Arrow')) {
-          const offset = camera.position.clone().sub(controls.target);
-          const sphere = new THREE.Spherical().setFromVector3(offset);
-          if (event.key === 'ArrowLeft') sphere.theta -= 0.1;
-          if (event.key === 'ArrowRight') sphere.theta += 0.1;
-          if (event.key === 'ArrowUp') sphere.phi -= 0.1;
-          if (event.key === 'ArrowDown') sphere.phi += 0.1;
-          sphere.makeSafe(); camera.position.copy(controls.target).add(offset.setFromSpherical(sphere)); controls.update(); render();
+          const yaw = event.key === 'ArrowLeft' ? 0.1 : event.key === 'ArrowRight' ? -0.1 : 0;
+          const pitch = event.key === 'ArrowUp' ? 0.1 : event.key === 'ArrowDown' ? -0.1 : 0;
+          if (controls) {
+            const offset = camera.position.clone().sub(controls.target);
+            const sphere = new THREE.Spherical().setFromVector3(offset);
+            sphere.theta -= yaw;
+            sphere.phi -= pitch;
+            sphere.makeSafe(); camera.position.copy(controls.target).add(offset.setFromSpherical(sphere)); controls.update(); render();
+          } else {
+            insideControls?.look(yaw, pitch);
+          }
         } else return;
         event.preventDefault();
       });
@@ -240,4 +273,14 @@ function setupViewer(viewer: HTMLElement) {
   }
   bindLoadButton();
   window.addEventListener('pagehide', showPoster);
+}
+
+interface AreaLight {
+  name: string;
+  position: [number, number, number];
+  rotation: [number, number, number, number];
+  color: [number, number, number];
+  power: number;
+  width: number;
+  height: number;
 }
