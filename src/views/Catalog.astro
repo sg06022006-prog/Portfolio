@@ -4,16 +4,17 @@ import ProjectCatalog from '../components/ProjectCatalog.astro';
 import { getProjects } from '../data/projects';
 import { translator } from '../i18n/ui';
 import type { Locale } from '../i18n/paths';
-interface Props { locale?: Locale; modelsOnly?: boolean; }
-const { locale = 'en', modelsOnly = false } = Astro.props;
+interface Props { locale?: Locale; kind?: '3d' | 'game'; }
+const { locale = 'en', kind } = Astro.props;
 const t = translator(locale);
 const all = await getProjects(locale);
-const projects = modelsOnly ? all.filter((project) => project.kind === '3d') : all;
-const title = modelsOnly ? t('models') : t('projects');
-const intro = modelsOnly ? t('modelsIntro') : t('catalogIntro');
+const projects = kind ? all.filter((project) => project.kind === kind) : all;
+const title = t(kind === '3d' ? 'models' : kind === 'game' ? 'gameDev' : 'projects');
+const intro = t(kind === '3d' ? 'modelsIntro' : kind === 'game' ? 'gamesIntro' : 'catalogIntro');
 ---
-<Layout locale={locale} title={title + ' | Dblmok'} description={intro}>
+<Layout locale={locale} title={title + ' | Dblmok'} description={intro} image={kind === 'game' ? null : undefined}>
   <ProjectCatalog locale={locale} projects={projects} title={title}
     breadcrumb={t('portfolio') + ' / ' + title} introduction={intro}
-    sectionTitle={modelsOnly ? t('scenes') : t('allWorks')} countLabel={modelsOnly ? t('workCount') : t('projectCount')} />
+    sectionTitle={t(kind === '3d' ? 'scenes' : kind === 'game' ? 'games' : 'allWorks')}
+    countLabel={t(kind === '3d' ? 'workCount' : 'projectCount')} />
 </Layout>

@@ -27,9 +27,7 @@ const t = translator(locale);
     <section class="introduction">
       <p class="eyebrow">01 / {t('portfolio')}</p>
       <h1>{title}<span>.</span></h1>
-      <p>
-        {introduction}
-      </p>
+      <p class="intro-text">{introduction}</p>
     </section>
 
     <section class="gallery" aria-label={sectionTitle}>
@@ -45,7 +43,7 @@ const t = translator(locale);
             class="project-card"
             aria-label={`${t('view')}: ${project.title}`}
           >
-            <div class="image-container">
+            {project.preview && project.thumbnail && <div class="image-container">
               <img
                 src={versionedAsset(project.thumbnail)}
                 srcset={`${versionedAsset(project.thumbnail)} 800w, ${versionedAsset(project.preview)} 1600w`}
@@ -55,14 +53,20 @@ const t = translator(locale);
                 decoding="async"
               />
               <span class="view-label">{t('view')} ↗</span>
-            </div>
+            </div>}
 
             <div class="project-info">
               <div>
                 <p>{project.category}</p>
                 <h3>{project.title}</h3>
-                {project.status === 'in-progress' && <span class="work-status">{t('inProgress')}</span>}
-                <span class="availability">{project.model ? t('available3d') : t('previewOnly')}</span>
+                {project.kind === 'game' ? (
+                  <>
+                    <span class="work-status">{t(project.status === 'in-progress' ? 'inProgress' : project.status)}</span>
+                    <p class="card-description">{project.description}</p>
+                  </>
+                ) : (
+                  <span class="availability">{project.model ? t('available3d') : t('previewOnly')}</span>
+                )}
               </div>
               <span class="arrow" aria-hidden="true">↗</span>
             </div>
@@ -112,7 +116,7 @@ const t = translator(locale);
     color: #9ddd64;
   }
 
-  .introduction > p:last-child {
+  .intro-text {
     max-width: 600px;
     color: #9bac9e;
     font-size: 16px;
@@ -216,6 +220,15 @@ const t = translator(locale);
   .project-info h3 {
     margin: 0;
     font-size: 23px;
+  }
+
+  .project-info .card-description {
+    margin: 12px 0 0;
+    max-width: 50ch;
+    color: #adbdb0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    letter-spacing: normal;
   }
 
   .arrow {

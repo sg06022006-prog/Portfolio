@@ -10,7 +10,7 @@ interface Props {
   title?: string;
   description?: string;
   locale?: Locale;
-  image?: string;
+  image?: string | null;
   noindex?: boolean;
 }
 
@@ -24,7 +24,7 @@ const {
 const t = translator(locale);
 const currentPage = pageFromUrl(Astro.url);
 const canonical = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site) : undefined;
-const socialImage = versionedAsset(image);
+const socialImage = image && versionedAsset(image);
 ---
 
 <!doctype html>
@@ -51,8 +51,8 @@ const socialImage = versionedAsset(image);
     <meta property="og:description" content={description} />
     <meta property="og:locale" content={{en: 'en_US', ru: 'ru_RU', fi: 'fi_FI'}[locale]} />
     {canonical && <meta property="og:url" content={canonical} />}
-    <meta property="og:image" content={Astro.site ? new URL(socialImage, Astro.site) : socialImage} />
-    <meta name="twitter:card" content="summary_large_image" />
+    {socialImage && <meta property="og:image" content={Astro.site ? new URL(socialImage, Astro.site) : socialImage} />}
+    <meta name="twitter:card" content={socialImage ? 'summary_large_image' : 'summary'} />
 
     <link
       rel="icon"

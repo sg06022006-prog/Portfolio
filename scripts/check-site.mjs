@@ -16,6 +16,14 @@ function versionedImage(filename) {
 const workshopThumbnail = versionedImage('full-scene-800.webp');
 const workshopPreview = versionedImage('full-scene-1600.webp');
 const workshopRender = versionedImage('full-scene.png');
+const artSlugs = ['cafe', 'full-scene', 'forest', 'island', 'night-room'];
+const gameSlugs = ['cold-echo', 'exocore', 'thelight', 'clicker', 'threads-of-time', 'new-years-game'];
+
+function readGlb(slug) {
+  const file = readFileSync(join(root, 'models', slug + '.glb'));
+  return JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString());
+}
+
 function files(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((file) => file.isDirectory() ? files(join(folder, file.name)) : [join(folder, file.name)]);
 }
@@ -34,9 +42,14 @@ for (const file of htmlFiles) {
   }
 }
 for (const language of ['', 'ru/', 'fi/']) {
-  for (const page of ['', 'projects/', 'models/', 'about/', ...['cafe', 'full-scene', 'forest', 'island', 'night-room'].map((slug) => `projects/${slug}/`)]) {
+  for (const page of ['', 'projects/', 'models/', 'games/', 'about/', ...[...artSlugs, ...gameSlugs].map((slug) => `projects/${slug}/`)]) {
     assert.ok(existsSync(join(root, language, page, 'index.html')), `Missing page: ${language}${page}`);
   }
+  const games = readFileSync(join(root, language, 'games', 'index.html'), 'utf8');
+  for (const slug of gameSlugs) {
+    assert.ok(games.includes(`${base}${language}projects/${slug}/`), `Game missing from catalog: ${language}${slug}`);
+  }
+  assert.ok(!games.includes(`${base}${language}projects/cafe/`), `3D project in Games catalog: ${language}`);
   for (const page of ['', 'projects/', 'models/']) {
     const html = readFileSync(join(root, language, page, 'index.html'), 'utf8');
     const cafe = html.indexOf(`${base}${language}projects/cafe/`);
@@ -53,6 +66,13 @@ for (const language of ['', 'ru/', 'fi/']) {
     const html = readFileSync(join(root, language, 'projects', slug, 'index.html'), 'utf8');
     const bytes = statSync(join(root, 'models', slug + '.glb')).size;
     assert.ok(html.includes(`data-model-bytes="${bytes}"`) && html.includes('<progress'), `Missing download progress: ${language}${slug}`);
+    const choices = [...html.matchAll(/data-object="([^"]+)"/g)].map((match) =>
+      JSON.parse(match[1].replaceAll(/&quot;|&#34;/g, '"')));
+    assert.ok(choices.length >= 3 && choices[0].length === 0, `Missing object gallery: ${language}${slug}`);
+    const nodes = new Set(readGlb(slug).nodes.map((node) => node.name));
+    for (const name of choices.flat()) {
+      assert.ok(nodes.has(name), `Object gallery node missing from ${slug}: ${name}`);
+    }
     if (slug === 'full-scene') {
       assert.ok(html.includes('Gunsmith’s room') && !html.includes('FullScene'), `Wrong project title: ${language}`);
       assert.ok(html.includes('data-lighting="scene"'), `Missing interior viewer: ${language}`);
@@ -60,20 +80,17 @@ for (const language of ['', 'ru/', 'fi/']) {
     }
   }
 }
-const model = readFileSync(join(root, 'models/night-room.glb'));
-const document = JSON.parse(model.subarray(20, 20 + model.readUInt32LE(12)).toString());
+const document = readGlb('night-room');
 for (const name of ['Cube.006', 'Cube.015', 'Cube.027', 'Cube.028', 'Plane.011', 'Plane.013']) {
   assert.ok(!document.nodes.some((node) => node.name === name), `Night Room still contains helper: ${name}`);
 }
 assert.ok(document.images.length > 0 && document.images.every((image) => image.bufferView !== undefined), 'Night Room textures must be embedded');
-const island = readFileSync(join(root, 'models/island.glb'));
-const islandDocument = JSON.parse(island.subarray(20, 20 + island.readUInt32LE(12)).toString());
+const islandDocument = readGlb('island');
 const roof = islandDocument.materials.find((material) => material.name === 'Material.009');
 assert.ok(roof?.pbrMetallicRoughness.baseColorTexture, 'Island roof must retain its baked procedural color');
-const workshop = readFileSync(join(root, 'models/full-scene.glb'));
-const workshopDocument = JSON.parse(workshop.subarray(20, 20 + workshop.readUInt32LE(12)).toString());
+const workshopDocument = readGlb('full-scene');
 const areaLights = workshopDocument.nodes.find((node) => node.extras?.areaLights)?.extras.areaLights;
 assert.ok(workshopDocument.nodes.some((node) => workshopDocument.cameras?.[node.camera]?.type === 'perspective'), 'Workshop needs its interior camera');
 assert.ok(workshopDocument.extensions?.KHR_lights_punctual?.lights.length && areaLights && JSON.parse(areaLights).length, 'Workshop export needs its scene lights');
 assert.ok(!workshopDocument.nodes.some((node) => node.name?.startsWith('COL_')), 'Workshop must omit collision proxies');
-console.log(`Checked ${htmlFiles.length} pages, internal links, assets and Night Room export. Base: ${base}`);
+console.log(`Checked ${htmlFiles.length} pages, links, games and 3D galleries. Base: ${base}`);

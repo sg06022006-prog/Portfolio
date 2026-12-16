@@ -9,7 +9,7 @@ import type { Locale } from '../../i18n/paths';
 export async function getStaticPaths() {
   const routes = [];
   for (const locale of ['ru', 'fi'] as const) {
-    for (const page of [undefined, 'about', 'projects', 'models']) {
+    for (const page of [undefined, 'about', 'projects', 'models', 'games']) {
       routes.push({ params: { lang: locale, page }, props: { locale, project: undefined } });
     }
     for (const project of await getProjects(locale)) {
@@ -25,5 +25,6 @@ const page = Astro.params.page;
 {project ? <ProjectPage locale={locale} project={project} />
   : page === 'about' ? <About locale={locale} />
   : page === 'projects' ? <Catalog locale={locale} />
-  : page === 'models' ? <Catalog locale={locale} modelsOnly />
+  : page === 'models' ? <Catalog locale={locale} kind="3d" />
+  : page === 'games' ? <Catalog locale={locale} kind="game" />
   : <Home locale={locale} />}

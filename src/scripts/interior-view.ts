@@ -1,6 +1,6 @@
 import type { PerspectiveCamera } from 'three';
 
-export function interiorView(camera: PerspectiveCamera, canvas: HTMLCanvasElement, render: () => void) {
+export function interiorView(camera: PerspectiveCamera, canvas: HTMLCanvasElement, render: () => void, isActive: () => boolean) {
   camera.rotation.reorder('YXZ');
   const startRotation = camera.rotation.clone();
   const startFov = camera.fov;
@@ -26,14 +26,14 @@ export function interiorView(camera: PerspectiveCamera, canvas: HTMLCanvasElemen
   }
 
   canvas.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || pointers.size >= 2) return;
+    if (!isActive() || event.button !== 0 || pointers.size >= 2) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     canvas.setPointerCapture(event.pointerId);
   }, options);
 
   canvas.addEventListener('pointermove', (event) => {
     const previous = pointers.get(event.pointerId);
-    if (!previous) return;
+    if (!isActive() || !previous) return;
     const before = pointers.size === 2 ? pinchDistance() : 0;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size === 1) {
@@ -45,6 +45,7 @@ export function interiorView(camera: PerspectiveCamera, canvas: HTMLCanvasElemen
 
   canvas.addEventListener('lostpointercapture', (event) => { pointers.delete(event.pointerId); }, options);
   canvas.addEventListener('wheel', (event) => {
+    if (!isActive()) return;
     event.preventDefault();
     zoom(event.deltaY > 0 ? 1.08 : 0.92);
   }, { ...options, passive: false });

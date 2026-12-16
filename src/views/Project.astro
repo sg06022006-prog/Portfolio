@@ -14,39 +14,48 @@ interface Props {
 
 const { project, locale = 'en' } = Astro.props;
 const t = translator(locale);
+const isGame = project.kind === 'game';
+const status = project.status === 'in-progress' ? 'inProgress' : project.status;
 ---
 
-<Layout locale={locale} title={`${project.title} | Dblmok`} description={project.description} image={project.preview}>
+<Layout locale={locale} title={`${project.title} | Dblmok`} description={project.description} image={project.preview ?? null}>
   <main class="project-page">
 
     <div class="topline">
       <span>{t('projectDetails')}</span>
-      <span>Dblmok / {t('art')}</span>
+      <span>Dblmok / {t(isGame ? 'gameDev' : 'art')}</span>
     </div>
 
-    <a class="back-link" href={pagePath(locale, 'projects/')}>
+    <a class="back-link" href={pagePath(locale, isGame ? 'games/' : 'projects/')}>
       <span aria-hidden="true">←</span>
-      {t('allProjects')}
+      {t(isGame ? 'games' : 'allProjects')}
     </a>
 
     <header class="project-header">
       <p class="eyebrow">{t('projects')} / {project.category}</p>
 
       <h1>{project.title}<span>.</span></h1>
-      {project.status === 'in-progress' && <span class="work-status">{t('inProgress')}</span>}
+      {(isGame || project.status === 'in-progress') && <span class="work-status">{t(status)}</span>}
 
       <p class="subtitle">
-        {project.description ?? t('art')}
+        {project.description ?? project.category}
       </p>
+      {project.downloads.length > 0 && (
+        <div class="download-links">
+          {project.downloads.map(({ url, label }) => (
+            <a href={url}>{t('downloadGame')}{label && ` (${label})`}</a>
+          ))}
+        </div>
+      )}
     </header>
 
-    <section class="project-gallery" aria-label={`${project.title}: ${t('gallery')}`}>
+    {(project.preview || project.gallery.length > 0) && <section class="project-gallery" aria-label={`${project.title}: ${t('gallery')}`}>
       <div class="gallery-heading">
         <span>{t('gallery')}</span>
-        <span>{t('mainRender')}</span>
+        {project.preview && <span>{t('mainRender')}</span>}
       </div>
 
-      <figure class="render">
+      {project.preview && <figure class="render">
         <img
           src={versionedAsset(project.preview)}
           alt={project.alt}
@@ -56,15 +65,15 @@ const t = translator(locale);
         <figcaption>
           <span>{project.title.toUpperCase()} / {t('mainRender')}</span>
 
-          <a
+          {project.image && <a
             href={versionedAsset(project.image)}
             target="_blank"
             rel="noopener noreferrer"
           >
             {t('fullImage')}
-          </a>
+          </a>}
         </figcaption>
-      </figure>
+      </figure>}
 
       {project.gallery.map((image) => (
         <figure class="render additional-render">
@@ -72,7 +81,7 @@ const t = translator(locale);
           {image.caption && <figcaption>{image.caption}</figcaption>}
         </figure>
       ))}
-    </section>
+    </section>}
     {(project.overview.length > 0 || project.tools.length > 0 || project.technical.length > 0) && (
       <section class="project-information" aria-label={t('projectDetails')}>
         {project.overview.length > 0 && (
@@ -110,7 +119,7 @@ const t = translator(locale);
       </section>
     )}
 
-    {project.model && <ModelViewer locale={locale} model={project.model} topology={project.topology} lighting={project.lighting} exposure={project.exposure} viewDirection={project.viewDirection} title={project.title} poster={project.preview} />}
+    {project.model && project.preview && <ModelViewer locale={locale} model={project.model} topology={project.topology} objects={project.objects} lighting={project.lighting} exposure={project.exposure} viewDirection={project.viewDirection} title={project.title} poster={project.preview} />}
 
   </main>
 </Layout>
@@ -178,6 +187,29 @@ const t = translator(locale);
     color: #9bac9e;
     font-size: 17px;
     line-height: 1.7;
+  }
+
+  .download-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .download-links a {
+    padding: 11px 16px;
+    border: 1px solid #526c4e;
+    border-radius: 8px;
+    color: #bdf28f;
+    background: #202e23;
+    line-height: 1.5;
+    text-decoration: none;
+  }
+
+  .download-links a:hover {
+    border-color: #9ddd64;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .project-gallery {

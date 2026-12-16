@@ -10,6 +10,7 @@ description: A forest scene assembled independently in Blender using ready-made 
 overview:
   - For Forest, I worked independently rather than following a tutorial. I used Blender to put together a scene with ready-made assets alongside terrain and grass that I created myself.
   - My goal was to practice scene composition. I focused on camera placement, lighting, and arranging objects within the frame, learning how these choices work together in the final image.
+  - "Since I built the ground and grass myself, I could place the ready-made objects around a landscape that suited the camera. I used the final frame to judge whether the lighting, terrain, and asset placement created the atmosphere I was after."
   - This project was an opportunity to focus on building a scene rather than modeling every asset from scratch. The part I like most about the result is its atmosphere.
 tools:
   - Blender

@@ -16,8 +16,16 @@ overview:
   - During the project, I practiced moving and editing objects, building geometry, and applying textures. I tried to complete each step on my own and returned to the tutorial whenever I needed more explanation.
   - Modifiers and UV unwrapping were the most challenging parts. I was still learning how they worked, especially how to prepare a model's surface for textures. This scene gave me my first practical experience with both.
   - I made the scene to learn, without aiming for a particular mood. What I liked most about the result was the building itself and the lighting. The project gave me my first experience of putting together a complete 3D scene.
+  - "The front of the café groups the awning, illuminated lettering, and string lights into one recognizable storefront. The sidewalk signs and the potted tree give that facade smaller details to notice at street level."
 tools:
   - Blender
+objects:
+  - labels: ["Café lettering","Буквы вывески","Kahvilan kirjaimet"]
+    nodes: ["Text"]
+  - labels: ["Sidewalk signs","Уличные штендеры","Katukyltit"]
+    nodes: ["Plane.011","Plane.012"]
+  - labels: ["Potted tree","Дерево в кашпо","Ruukkupuu"]
+    nodes: ["Circle.012","tree"]
 technical:
   - label: Project type
     value: Tutorial-based practice scene

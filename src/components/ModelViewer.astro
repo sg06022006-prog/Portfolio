@@ -1,19 +1,45 @@
 ---
 import { translator } from '../i18n/ui';
-import type { Locale } from '../i18n/paths';
+import { locales, type Locale } from '../i18n/paths';
+import type { Project } from '../data/projects';
 import { assetSize, versionedAsset } from '../lib/assets';
-interface Props { model: string; topology?: string; lighting?: 'studio' | 'night' | 'soft' | 'scene'; exposure?: number; viewDirection?: [number, number, number]; title: string; poster: string; locale?: Locale; }
-const { model, topology, lighting = 'studio', exposure = 1, viewDirection = [1, 0.7, 1], title, poster, locale = 'en' } = Astro.props;
+interface Props {
+  model: string;
+  topology?: string;
+  objects: Project['objects'];
+  lighting?: Project['lighting'];
+  exposure?: number;
+  viewDirection?: Project['viewDirection'];
+  title: string;
+  poster: string;
+  locale?: Locale;
+}
+const { model, topology, objects, lighting = 'studio', exposure = 1, viewDirection = [1, 0.7, 1], title, poster, locale = 'en' } = Astro.props;
 const t = translator(locale);
+const languageIndex = locales.indexOf(locale);
 const labels = {
   loading: t('loading'), ready: t('ready'), idle: t('idle'), error: t('loadError'),
   interrupted: t('interrupted'), keyboard: t('keyboard'),
   downloading: t('downloading'), preparing: t('preparing'),
+  objectLoaded: t('objectLoaded'),
 };
 ---
 <section class="model-viewer" data-model={versionedAsset(model)} data-model-bytes={assetSize(model)} data-topology={topology ? versionedAsset(topology) : undefined}
   data-lighting={lighting} data-exposure={exposure} data-view-direction={JSON.stringify(viewDirection)} data-labels={JSON.stringify(labels)} aria-label={title + ' / ' + t('inspector')}>
-  <h2>{t('inspector')}</h2><p>{t(lighting === 'scene' ? 'interiorControls' : 'controls')}</p>
+  <h2>{t('inspector')}</h2>
+  <p class="scene-controls">{t(lighting === 'scene' ? 'interiorControls' : 'controls')}</p>
+  {objects.length > 0 && (
+    <fieldset class="object-gallery">
+      <legend>{t('sceneObjects')}</legend>
+      <div class="object-options">
+        <button type="button" data-object="[]" aria-pressed="true">{t('wholeScene')}</button>
+        {objects.map(({ labels, nodes }) => (
+          <button type="button" data-object={JSON.stringify(nodes)} aria-pressed="false">{labels[languageIndex]}</button>
+        ))}
+      </div>
+    </fieldset>
+  )}
+  {lighting === 'scene' && <p class="object-controls" hidden>{t('controls')}</p>}
   <div class="viewport">
     <img class="poster" src={versionedAsset(poster)} alt={title} loading="lazy" />
     <button class="load-button" type="button">{t('load')}</button>
@@ -25,12 +51,13 @@ const labels = {
   <div class="toolbar" role="group" aria-label={t('viewModes')}>
     <button type="button" data-mode="materials" aria-pressed="true" disabled>{t('withTextures')}</button>
     <button type="button" data-mode="solid" aria-pressed="false" disabled>{t('withoutTextures')}</button>
-    {topology && <button type="button" data-mode="mesh" aria-pressed="false" disabled>{t('mesh')}</button>}
+    {topology && <button type="button" data-mode="mesh" aria-pressed="false" title={t('sceneMeshOnly')} disabled>{t('mesh')}</button>}
     <button type="button" class="reset" disabled>{t('reset')}</button>
     <button type="button" data-zoom="in" aria-label={t('zoomIn')} disabled>+</button>
     <button type="button" data-zoom="out" aria-label={t('zoomOut')} disabled>−</button>
     <button type="button" class="close-viewer" disabled>{t('closeViewer')}</button>
   </div>
+  {topology && <p class="mesh-note" hidden>{t('sceneMeshOnly')}</p>}
   <p class="note">{t('viewerNote')}</p>
   <noscript><p>{t('noScript')}</p></noscript>
 </section>
@@ -55,5 +82,9 @@ const labels = {
   .download-progress { position: absolute; left: 50%; top: calc(50% + 55px); transform: translateX(-50%); width: min(300px, 80%); }
   progress { display: block; width: 100%; height: 10px; accent-color: #9ddd64; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 10px; }
+  .object-gallery { margin: 20px 0 14px; padding: 0; border: 0; min-width: 0; }
+  .object-gallery legend { padding: 0 0 10px; color: #dce7dd; font-size: 0.9375rem; font-weight: 700; }
+  .object-options { display: flex; flex-wrap: wrap; gap: 8px; }
+  .object-options button { padding: 9px 14px; font-size: 0.875rem; }
   .note { font-size: 12px; }
 </style>
